@@ -277,6 +277,14 @@ function handleLine(line) {
   }
   const e = equity();
   if (e > peakE) peakE = e;
+  // While fully flat in BTC (no positions, no pending orders) there is no
+  // drawdown to guard: reset the equity peak to current equity. Without this,
+  // a re-entry after a stop/guard exit would instantly re-trigger the guard
+  // (equity is still >2% below the old peak), causing buy->sell churn every
+  // other step until fees bled the portfolio dry.
+  let flat = pending.length === 0;
+  for (let i = 0; i < 3; i++) if (qty[i] > 0n) flat = false;
+  if (flat) peakE = e;
 
   // Decide.
   if (mode === "practice") {
